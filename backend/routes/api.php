@@ -8,3 +8,10 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 Route::get('/categories', [CategoryController::class, 'index']);
+Route::post('/categories', [CategoryController::class, 'store']);
+Route::get('/categories/{id}', [CategoryController::class, 'show']);
+Route::get('/categories/slug/{slug}', [CategoryController::class, 'slug']);
+
+route::get('/brands', [\App\Http\Controllers\Api\BrandController::class, 'index']);
+route::get('/brands/{id}', [\App\Http\Controllers\Api\BrandController::class, 'show']);
+route::get('/brands/slug/{slug}', [\App\Http\Controllers\Api\BrandController::class, 'slug']);
