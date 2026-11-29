@@ -9,7 +9,7 @@ class StoreBrandRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,6 +23,8 @@ class StoreBrandRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:brands,slug'],
             'status' => ['required', 'boolean'],
+            'logo' => ['nullable', 'image', 'max:2048'],
+            'description' => ['nullable', 'string'],
         ];
     }
 }

@@ -15,3 +15,7 @@ Route::get('/categories/slug/{slug}', [CategoryController::class, 'slug']);
 route::get('/brands', [\App\Http\Controllers\Api\BrandController::class, 'index']);
 route::get('/brands/{id}', [\App\Http\Controllers\Api\BrandController::class, 'show']);
 route::get('/brands/slug/{slug}', [\App\Http\Controllers\Api\BrandController::class, 'slug']);
+
+route::get('/products', [\App\Http\Controllers\Api\ProductController::class, 'index']);
+route::get('/products/{id}', [\App\Http\Controllers\Api\ProductController::class, 'show']);
+route::get('/products/slug/{slug}', [\App\Http\Controllers\Api\ProductController::class, 'slug']);
