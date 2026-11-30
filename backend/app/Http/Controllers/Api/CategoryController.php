@@ -12,11 +12,12 @@ class CategoryController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
+        $perPage = $request->query('per_page', 2);
         $categories = Category::Active()
         ->whereNull('parent_id') // Chỉ lấy các danh mục cha (không có parent_id)
         ->with(['children' => fn ($query)=> $query->orderBy('sort_order')]) // Lấy các danh mục con liên quan
         ->orderBy('sort_order') // Sắp xếp theo sort_order
-        ->get();
+        ->paginate($perPage); // Phân trang với số lượng danh mục trên mỗi trang
         // Trả về danh sách danh mục dưới dạng JSON
         return CategoryResource::collection($categories);
     }
