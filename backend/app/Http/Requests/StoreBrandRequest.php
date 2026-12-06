@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreBrandRequest extends FormRequest
 {
@@ -12,18 +12,20 @@ class StoreBrandRequest extends FormRequest
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string,ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $brand = $this->route('brand');
+        $uniqueSlug = Rule::unique('brands', 'slug');
+
+        if ($brand !== null) {
+            $uniqueSlug->ignore($brand);
+        }
+
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', 'unique:brands,slug'],
+            'name' => ['required', 'string', 'max:150'],
+            'slug' => ['required', 'string', 'max:180', $uniqueSlug],
             'status' => ['required', 'boolean'],
-            'logo' => ['nullable', 'image', 'max:2048'],
+            'logo' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
         ];
     }

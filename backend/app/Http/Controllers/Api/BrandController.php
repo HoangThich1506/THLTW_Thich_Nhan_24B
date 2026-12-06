@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreBrandRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Http\Request;
-use App\Models\Brand;
+use App\Models\brand as Brand;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use App\Http\Resources\BrandResource;
 
@@ -27,5 +29,34 @@ class BrandController extends Controller
     {
         $brand = Brand::where('slug', $slug)->firstOrFail();
         return new BrandResource($brand);
+    }
+
+    public function store(StoreBrandRequest $request)
+    {
+        $brand = new Brand();
+        $this->saveBrand($brand, $request->validated());
+
+        return (new BrandResource($brand))->response()->setStatusCode(201);
+    }
+
+    public function update(StoreBrandRequest $request, Brand $brand): BrandResource
+    {
+        $this->saveBrand($brand, $request->validated());
+
+        return new BrandResource($brand);
+    }
+
+    public function destroy(Brand $brand)
+    {
+        $brand->delete();
+
+        return response()->noContent();
+    }
+
+    private function saveBrand(Brand $brand, array $data): void
+    {
+        $brand->forceFill(Arr::only($data, ['slug', 'status', 'logo', 'description']) + [
+            'brand_name' => $data['name'],
+        ])->save();
     }
 }

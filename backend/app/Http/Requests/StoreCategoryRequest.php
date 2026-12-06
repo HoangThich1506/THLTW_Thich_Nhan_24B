@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreCategoryRequest extends FormRequest
 {
@@ -12,17 +12,21 @@ class StoreCategoryRequest extends FormRequest
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string,ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $category = $this->route('category');
+        $uniqueSlug = Rule::unique('categories', 'slug');
+
+        if ($category !== null) {
+            $uniqueSlug->ignore($category);
+        }
+
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', 'unique:categories,slug'],
-            'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'name' => ['required', 'string', 'max:150'],
+            'slug' => ['required', 'string', 'max:180', $uniqueSlug],
+            'parent_id' => $category === null
+                ? ['nullable', 'integer', 'exists:categories,id']
+                : ['prohibited'],
             'sort_order' => ['nullable', 'integer'],
             'status' => ['required', 'boolean'],
         ];

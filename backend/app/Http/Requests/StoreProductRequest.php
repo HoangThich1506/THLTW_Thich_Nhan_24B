@@ -2,34 +2,35 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreProductRequest extends FormRequest
 {
-
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string,ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
+        $product = $this->route('product');
+        $uniqueSlug = Rule::unique('products', 'slug');
+
+        if ($product !== null) {
+            $uniqueSlug->ignore($product);
+        }
+
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', 'unique:products,slug'],
+            'name' => ['required', 'string', 'max:200'],
+            'slug' => ['required', 'string', 'max:220', $uniqueSlug],
             'status' => ['required', 'boolean'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
-            'price' => ['required', 'numeric', 'min:0'],
+            'price' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999999.99'],
             'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'image', 'max:2048'],
-            'stock_quantity' => ['required', 'integer', 'min:0'],
+            'image' => ['prohibited'],
+            'stock_quantity' => ['prohibited'],
         ];
     }
 }
