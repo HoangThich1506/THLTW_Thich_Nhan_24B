@@ -20,4 +20,8 @@ class brand extends Model
     {
         $query->where('status', 1);
     }
+        public function pagination($perPage = 2)
+    {
+        return $this->paginate($perPage);
+    }
 }

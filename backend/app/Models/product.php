@@ -15,6 +15,7 @@ class product extends Model
             'status' => 'boolean',
             'price' => 'float',
             'stock_quantity' => 'integer',
+            
         ];
     }
     public function category()
@@ -28,5 +29,9 @@ class product extends Model
     public function scopeActive($query)
     {
         return $query->where('status', 1);
+    }
+        public function pagination($perPage = 2)
+    {
+        return $this->paginate($perPage);
     }
 }

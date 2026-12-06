@@ -12,9 +12,10 @@ class BrandController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
+        $perPage = $request->query('per_page', 2);
         $brands = Brand::Active()
             ->orderBy('brand_name')
-            ->get();
+            ->paginate($perPage);
         return BrandResource::collection($brands);
     }
     public function show($id): BrandResource

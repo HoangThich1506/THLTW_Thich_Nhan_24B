@@ -12,9 +12,10 @@ class ProductController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
+        $perPage = $request->query('per_page', 2);
         $products = Product::Active()
             ->orderBy('product_name')
-            ->get();
+            ->paginate($perPage);
         return ProductResource::collection($products);
     }
 
