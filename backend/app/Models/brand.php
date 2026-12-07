@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class brand extends Model
 {
+    public const UPDATED_AT = null;
+
    protected function casts(): array
     {
         return [

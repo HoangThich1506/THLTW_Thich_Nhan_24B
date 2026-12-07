@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 class product extends Model
@@ -12,12 +13,16 @@ class product extends Model
             'id' => 'integer',
             'category_id' => 'integer',
             'brand_id' => 'integer',
-            'status' => 'boolean',
             'price' => 'float',
             'stock_quantity' => 'integer',
             
         ];
     }
+    protected function status(): Attribute
+    {
+        return Attribute::get(fn (?string $value): bool => $value === 'active');
+    }
+
     public function category()
     {
         return $this->belongsTo(Category::class);
@@ -28,7 +33,7 @@ class product extends Model
     }
     public function scopeActive($query)
     {
-        return $query->where('status', 1);
+        return $query->where('status', 'active');
     }
         public function pagination($perPage = 2)
     {
