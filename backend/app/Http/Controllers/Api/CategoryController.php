@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\CategoryResource;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use App\Models\Category;
+use Illuminate\Support\Facades\DB;
 use App\Http\Requests\StoreCategoryRequest;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -69,20 +70,58 @@ class CategoryController extends Controller
         return new CategoryResource($category);
     }
 
+    private function hasProducts(Category $category): bool
+    {
+        return DB::table('products')->where('category_id', $category->id)->exists();
+    }
     public function destroy(Category $category)
     {
-        try {
-            $category->delete();
-        } catch (QueryException $exception) {
-            if ((int) ($exception->errorInfo[1] ?? 0) !== 1451) {
-                throw $exception;
-            }
-
-            return response()->json([
-                'message' => 'This category is used by products.',
-            ], 409);
+        if($this->hasProducts($category)){
+            return response()->json(['message' => 'Danh muc co san pham ton tai.'], 409);
         }
-
+        $category->delete();
         return response()->noContent();
     }
+    public function forceDestroy(int $id)
+    {
+        $category = Category::onlyTrashed()->findOrFail($id);
+        $hasChildren = DB::table('categories')->where('parent_id', $id)->exists();
+    
+    if($hasChildren || $this->hasProducts($category)){
+        return response()->json(['message' => 'Danh mục có danh mục con hoặc sản phẩm tồn tại.'], 409);
+    }
+    try{
+        $category->forceDelete(); // Xóa cứng
+    } catch (QueryException $e) {
+        if ((int) ($e->errorInfo[1] ?? 0) !== 1451) {
+            throw $e;
+        }
+        return response()->json(['message' => 'Danh mục còn dữ liệu liên kết.'], 409);
+    }
+    return response()->noContent();
+    }
+
+
+public function trash()
+{
+    $categories = Category::onlyTrashed()->get();
+
+    if ($categories->isEmpty()) {
+        return response()->json([
+            'message' => 'Thùng rác danh mục đang trống.',
+            'data' => [],
+        ]);
+    }
+
+    return CategoryResource::collection($categories);
 }
+
+public function restore(int $id)
+{
+    $category = Category::onlyTrashed()->findOrFail($id);
+    $category->restore();
+
+    return new CategoryResource($category);
+}
+}
+
