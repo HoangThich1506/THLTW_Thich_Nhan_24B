@@ -53,6 +53,28 @@ class BrandController extends Controller
         return response()->noContent();
     }
 
+    public function trash()
+{
+    $brands = Brand::onlyTrashed()->get();
+
+    if ($brands->isEmpty()) {
+        return response()->json([
+            'message' => 'Thùng rác thương hiệu đang trống.',
+            'data' => [],
+        ]);
+    }
+
+    return BrandResource::collection($brands);
+}
+
+public function restore(int $id)
+{
+    $brand = Brand::onlyTrashed()->findOrFail($id);
+    $brand->restore();
+
+    return new BrandResource($brand);
+}
+
     private function saveBrand(Brand $brand, array $data): void
     {
         $brand->forceFill(Arr::only($data, ['slug', 'status', 'logo', 'description']) + [
