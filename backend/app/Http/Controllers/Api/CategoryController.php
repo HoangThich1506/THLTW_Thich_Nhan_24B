@@ -85,12 +85,12 @@ class CategoryController extends Controller
     }
 
     // Xem danh mục trong thùng rác
-    public function trash()
-    {
-        $categories = Category::onlyTrashed()->get();
+        public function trash()
+        {
+            $categories = Category::onlyTrashed()->get();
 
-        return CategoryResource::collection($categories);
-    }
+            return CategoryResource::collection($categories);
+        }
 
     // Khôi phục danh mục đã xóa mềm
     public function restore($id)
@@ -102,13 +102,13 @@ class CategoryController extends Controller
         return new CategoryResource($category);
     }
 
-public function forceDestroy($id)
-{
-    $category = Category::onlyTrashed()->findOrFail($id);
+    public function forceDestroy($id)
+    {
+        $category = Category::onlyTrashed()->findOrFail($id);
 
-    $category->forceDelete();
+        $category->forceDelete();
 
-    return response()->noContent();
-}
+        return response()->noContent();
+    }
 }
 
