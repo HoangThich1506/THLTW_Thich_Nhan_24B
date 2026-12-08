@@ -35,10 +35,12 @@ route::get('/products/{id}', [\App\Http\Controllers\Api\ProductController::class
 route::get('/products/slug/{slug}', [\App\Http\Controllers\Api\ProductController::class, 'slug']);
 
 Route::delete('/categories/{id}/force', [CategoryController::class, 'forceDestroy']);
-Route::get('/categories/trash', [CategoryController::class, 'trash']);
-Route::get('/categories/{id}', [CategoryController::class, 'show'])->whereNumber('id');
+Route::get('/categories/trash', [CateogoryController::class, 'trash']);
+Route::get('/categories/{id}', [CategryController::class, 'show'])->whereNumber('id');
 Route::patch('/categories/{id}/restore', [CategoryController::class, 'restore'])->whereNumber('id');
 
 Route::get('/brands/trash', [BrandController::class, 'trash']);
 Route::get('/brands/{id}', [BrandController::class, 'show'])->whereNumber('id');
 Route::patch('/brands/{id}/restore', [BrandController::class, 'restore']);
+Route::delete('/brands/{brand}', [BrandController::class, 'destroy']);
+Route::delete('/brands/{id}/force', [BrandController::class, 'forceDestroy']);
