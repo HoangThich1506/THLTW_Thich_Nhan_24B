@@ -26,10 +26,11 @@ if (app()->environment('local')) {
 Route::get('/categories/{id}', [CategoryController::class, 'show']);
 Route::get('/categories/slug/{slug}', [CategoryController::class, 'slug']);
 
-route::get('/brands', [\App\Http\Controllers\Api\BrandController::class, 'index']);
-route::get('/brands/{id}', [\App\Http\Controllers\Api\BrandController::class, 'show']);
-route::get('/brands/slug/{slug}', [\App\Http\Controllers\Api\BrandController::class, 'slug']);
+Route::get('/brands', [BrandController::class, 'index']);
+Route::get('/brands/{id}', [BrandController::class, 'show']);
+Route::get('/brands/slug/{slug}', [BrandController::class, 'slug']);
 
+<<<<<<< HEAD
 route::get('/products', [\App\Http\Controllers\Api\ProductController::class, 'index']);
 route::get('/products/{id}', [\App\Http\Controllers\Api\ProductController::class, 'show']);
 route::get('/products/slug/{slug}', [\App\Http\Controllers\Api\ProductController::class, 'slug']);
@@ -44,3 +45,8 @@ Route::get('/brands/{id}', [BrandController::class, 'show'])->whereNumber('id');
 Route::patch('/brands/{id}/restore', [BrandController::class, 'restore']);
 Route::delete('/brands/{brand}', [BrandController::class, 'destroy']);
 Route::delete('/brands/{id}/force', [BrandController::class, 'forceDestroy']);
+=======
+Route::get('/products', [ProductController::class, 'index']);
+Route::get('/products/{id}', [ProductController::class, 'show']);
+Route::get('/products/slug/{slug}', [ProductController::class, 'slug']);
+>>>>>>> a1a248204608951587818852c32338645878430
