@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use App\Models\product as Product;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use App\Http\Resources\ProductResource;
+use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
@@ -48,20 +49,32 @@ class ProductController extends Controller
 
         return new ProductResource($product);
     }
-
+    //xoa mem
     public function destroy(Product $product)
     {
-        try {
-            $product->delete();
-        } catch (QueryException $exception) {
-            if ((int) ($exception->errorInfo[1] ?? 0) !== 1451) {
-                throw $exception;
-            }
+        $product->delete();
 
-            return response()->json([
-                'message' => 'This product has variants that are still in use.',
-            ], 409);
-        }
+        return response()->noContent();
+    }
+    //thung rac
+    public function trash()
+    {
+        $products = Product::onlyTrashed()->get();
+        return ProductResource::collection($products);
+    }
+    //khoi phuc
+    public function restore(int $id)
+    {
+        $product = Product::onlyTrashed()->findOrFail($id);
+        $product->restore();
+
+        return new ProductResource($product);
+    }
+    //xoa cung
+    public function forceDestroy($id)
+    {
+        $product = Product::onlyTrashed()->findOrFail($id);
+        $product->forceDelete();
 
         return response()->noContent();
     }

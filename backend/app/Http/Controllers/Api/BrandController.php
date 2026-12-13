@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 use App\Models\brand as Brand;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use App\Http\Resources\BrandResource;
+use Illuminate\Support\Facades\DB;
+
 
 class BrandController extends Controller
 {
@@ -45,16 +47,31 @@ class BrandController extends Controller
 
         return new BrandResource($brand);
     }
-
+    //xoa mem
     public function destroy(Brand $brand)
     {
+        if (DB::table('products')->where('brand_id', $brand->id)->exists()) {
+            return response()->json([
+                'message' => 'Thương hiệu đang có sản phẩm, không thể xóa.'
+            ], 409);
+        }
+
         $brand->delete();
 
         return response()->noContent();
     }
+    //xoa cung
+    public function forceDestroy($id)
+    {
+        $brand = Brand::onlyTrashed()->findOrFail($id);
 
+        $brand->forceDelete();
+
+        return response()->noContent();
+    }
+    //thung rac
     public function trash()
-{
+    {
     $brands = Brand::onlyTrashed()->get();
 
     if ($brands->isEmpty()) {
@@ -63,17 +80,16 @@ class BrandController extends Controller
             'data' => [],
         ]);
     }
-
     return BrandResource::collection($brands);
-}
+    }
+    //khoi phuc thuong hieu da xoa mem
+    public function restore(int $id)
+    {
+        $brand = Brand::onlyTrashed()->findOrFail($id);
+        $brand->restore();
 
-public function restore(int $id)
-{
-    $brand = Brand::onlyTrashed()->findOrFail($id);
-    $brand->restore();
-
-    return new BrandResource($brand);
-}
+        return new BrandResource($brand);
+    }
 
     private function saveBrand(Brand $brand, array $data): void
     {

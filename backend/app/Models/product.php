@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
 
 class product extends Model
 {
@@ -39,4 +41,5 @@ class product extends Model
     {
         return $this->paginate($perPage);
     }
+    use SoftDeletes;
 }
