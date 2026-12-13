@@ -3,6 +3,7 @@ use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ProductController;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Api\MemberAuthController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -42,3 +43,11 @@ Route::patch('/categories/{id}/restore', [CategoryController::class, 'restore'])
 Route::get('/brands/trash', [BrandController::class, 'trash']);
 Route::get('/brands/{id}', [BrandController::class, 'show'])->whereNumber('id');
 Route::patch('/brands/{id}/restore', [BrandController::class, 'restore']);
+
+Route::post('/auth/register', [MemberAuthController::class, 'register']);
+
+Route::post('/auth/login', [MemberAuthController::class, 'login']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/auth/me', [MemberAuthController::class, 'me']);
+    Route::post('/auth/logout', [MemberAuthController::class, 'logout']);
+});

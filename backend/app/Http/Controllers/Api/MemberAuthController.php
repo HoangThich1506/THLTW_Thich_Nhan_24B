@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\RegisterRequest;
+use App\Http\Resources\MemberResource;
+use App\Models\Member;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+
+class MemberAuthController extends Controller
+{
+    public function register(RegisterRequest $request): JsonResponse
+    {
+        $roleId = DB::table('roles')->where('role_name', 'member')->value('id');
+        abort_if($roleId === null, 500, 'Chưa cấu hình vai trò member.');
+
+        $member = new Member($request->validated());
+        $member->role_id = $roleId;
+        $member->save();
+
+        return $this->authResponse($member->refresh(), 'Đăng ký thành công.', 201);
+    }
+
+    
+
+    public function me(Request $request): MemberResource
+    {
+        return new MemberResource($request->user());
+    }
+
+    private function authResponse(Member $member, string $message, int $status = 200): JsonResponse
+    {
+        return response()->json([
+            'message' => $message,
+            'token' => $member->createToken('member-token')->plainTextToken,
+            'token_type' => 'Bearer',
+            'member' => new MemberResource($member),
+        ], $status);
+    }
+}
