@@ -25,8 +25,6 @@ class MemberAuthController extends Controller
         return $this->authResponse($member->refresh(), 'Đăng ký thành công.', 201);
     }
 
-    
-
     public function me(Request $request): MemberResource
     {
         return new MemberResource($request->user());
@@ -40,5 +38,33 @@ class MemberAuthController extends Controller
             'token_type' => 'Bearer',
             'member' => new MemberResource($member),
         ], $status);
+    }
+    public function login(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $member = Member::where('email', $data['email'])->first();
+
+       
+        if (! $member || ! Hash::check($data['password'], $member->password)) {
+            return response()->json(['message' => 'Email hoặc mật khẩu không đúng.'], 401);
+        }
+
+       
+        if ($member->getRawOriginal('status') !== 'active') {
+            return response()->json(['message' => 'Tài khoản đã bị khóa.'], 403);
+        }
+
+        return $this->authResponse($member, 'Đăng nhập thành công.');
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json(['message' => 'Đăng xuất thành công.']);
     }
 }
