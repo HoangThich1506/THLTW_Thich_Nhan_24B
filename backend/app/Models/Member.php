@@ -13,7 +13,7 @@ use Laravel\Sanctum\HasApiTokens;
 #[Hidden(['password', 'resey_token'])]
 class Member extends Authenticatable
 {
-    use HasApiTokens;
+    use HasApiTokens, Notifiable;
 
     protected $table = 'users';
 
@@ -40,4 +40,5 @@ class Member extends Authenticatable
             'reset_expires' => 'datetime'
         ];
     }
+    
 }

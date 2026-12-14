@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ProductController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\MemberAuthController;
+use App\Http\Controllers\Api\ResetPasswordController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -60,3 +61,12 @@ Route::get('/products/trash', [ProductController::class, 'trash']);
 Route::patch('/products/{id}/restore', [ProductController::class, 'restore'])->whereNumber('id');
 Route::delete('/products/{id}/force', [ProductController::class, 'forceDestroy']);
 route::get('/products/{id}', [ProductController::class, 'show'])->whereNumber('id');
+
+
+// Gửi OTP về email
+Route::post('/forgot-password', [ResetPasswordController::class, 'sendMail'])
+    ->middleware('throttle:3,1');
+
+// Xác thực OTP và đổi mật khẩu
+Route::post('/reset-password', [ResetPasswordController::class, 'reset'])
+    ->middleware('throttle:5,1');
