@@ -51,6 +51,7 @@ Route::post('/auth/register', [MemberAuthController::class, 'register']);
 
 Route::post('/auth/login', [MemberAuthController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
+    Route::patch('/auth/me', [MemberAuthController::class, 'updateProfile']);
     Route::get('/auth/me', [MemberAuthController::class, 'me']);
     Route::post('/auth/logout', [MemberAuthController::class, 'logout']);
 });
