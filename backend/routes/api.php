@@ -50,6 +50,7 @@ Route::post('/auth/register', [MemberAuthController::class, 'register']);
 
 Route::post('/auth/login', [MemberAuthController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
+    Route::patch('/auth/me', [MemberAuthController::class, 'updateProfile']);
     Route::get('/auth/me', [MemberAuthController::class, 'me']);
     Route::post('/auth/logout', [MemberAuthController::class, 'logout']);
 });
@@ -60,3 +61,4 @@ Route::get('/products/trash', [ProductController::class, 'trash']);
 Route::patch('/products/{id}/restore', [ProductController::class, 'restore'])->whereNumber('id');
 Route::delete('/products/{id}/force', [ProductController::class, 'forceDestroy']);
 route::get('/products/{id}', [ProductController::class, 'show'])->whereNumber('id');
+

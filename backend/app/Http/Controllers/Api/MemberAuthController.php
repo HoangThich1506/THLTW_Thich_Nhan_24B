@@ -30,15 +30,20 @@ class MemberAuthController extends Controller
         return new MemberResource($request->user());
     }
 
-    private function authResponse(Member $member, string $message, int $status = 200): JsonResponse
-    {
-        return response()->json([
-            'message' => $message,
-            'token' => $member->createToken('member-token')->plainTextToken,
-            'token_type' => 'Bearer',
-            'member' => new MemberResource($member),
-        ], $status);
-    }
+    public function updateProfile(Request $request): MemberResource
+{
+    $data = $request->validate([
+        'full_name' => ['sometimes', 'required', 'string', 'max:150'],
+        'phone' => ['sometimes', 'nullable', 'string', 'max:20'],
+        'address' => ['sometimes', 'nullable', 'string', 'max:255'],
+    ]);
+
+    $member = $request->user();
+    $member->update($data);
+
+    return new MemberResource($member);
+}
+   
     public function login(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -58,6 +63,8 @@ class MemberAuthController extends Controller
             return response()->json(['message' => 'Tài khoản đã bị khóa.'], 403);
         }
 
+
+
         return $this->authResponse($member, 'Đăng nhập thành công.');
     }
 
@@ -66,5 +73,17 @@ class MemberAuthController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->json(['message' => 'Đăng xuất thành công.']);
+    }
+
+
+    
+     private function authResponse(Member $member, string $message, int $status = 200): JsonResponse
+    {
+        return response()->json([
+            'message' => $message,
+            'token' => $member->createToken('member-token')->plainTextToken,
+            'token_type' => 'Bearer',
+            'member' => new MemberResource($member),
+        ], $status);
     }
 }
