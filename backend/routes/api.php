@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\MemberAuthController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ResetPasswordController;
 use Illuminate\Http\Request;
+use App\Http\Controllers\Api\OrderController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/user', function (Request $request) {
@@ -27,6 +28,8 @@ Route::get('/products/{id}', [ProductController::class, 'show'])->whereNumber('i
 
 // Quản lý danh mục, thương hiệu và sản phẩm
 Route::middleware(['auth:sanctum', 'admin'])->group(function () {
+    Route::patch('/admin/orders/{id}/status', [OrderController::class, 'updateStatus'])
+    ->whereNumber('id');
     if (app()->environment('local')) {
         Route::post('/categories', [CategoryController::class, 'store']);
         Route::put('/categories/{category}', [CategoryController::class, 'update']);
@@ -60,6 +63,9 @@ Route::post('/auth/login', [MemberAuthController::class, 'login']);
 
 // Xem hồ sơ, sửa hồ sơ và đăng xuất
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/orders', [OrderController::class, 'index']);
+    Route::get('/orders/{id}', [OrderController::class, 'show'])->whereNumber('id');
+    Route::patch('/orders/{id}/cancel', [OrderController::class, 'cancel'])->whereNumber('id');
     Route::get('/auth/me', [MemberAuthController::class, 'me']);
     Route::patch('/auth/me', [MemberAuthController::class, 'updateProfile']);
     Route::post('/auth/logout', [MemberAuthController::class, 'logout']);
