@@ -5,9 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Cart;
 use App\Models\CartItem;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use App\Models\ProductVariant;
+use Illuminate\Http\Request;
 
 class CartController extends Controller
 {
@@ -24,12 +23,28 @@ class CartController extends Controller
     {
         $cart = $this->getCart();
 
-        $cart->load('cartItems.variant');
+        $cart->load('cartItems.variant.product');
+
+        $totalQuantity = $cart->cartItems->sum('quantity');
+
+        $totalPrice = $cart->cartItems->sum(function ($item) {
+            $product = $item->variant->product;
+
+            $price = $product->sale_price > 0
+                ? $product->sale_price
+                : $product->price;
+
+            return $price * $item->quantity;
+        });
 
         return response()->json([
             'success' => true,
             'message' => 'Lấy giỏ hàng thành công.',
-            'data' => $cart,
+            'data' => [
+                'cart' => $cart,
+                'total_quantity' => $totalQuantity,
+                'total_price' => $totalPrice,
+            ],
         ]);
     }
 
@@ -41,33 +56,36 @@ class CartController extends Controller
             'quantity' => 'required|integer|min:1',
         ]);
 
-        $variant = ProductVariant::findOrFail($request->variant_id);
+        $variant = ProductVariant::with('product')
+            ->findOrFail($request->variant_id);
 
-        if ($variant->stock_quantity < $request->quantity) {
+        if (!$variant->product || $variant->product->status !== 'active') {
             return response()->json([
                 'success' => false,
-                'message' => 'Số lượng sản phẩm trong kho không đủ.',
+                'message' => 'Sản phẩm hiện không khả dụng.',
             ], 422);
         }
 
-        $cart = Cart::firstOrCreate([
-            'user_id' => auth()->id(),
-        ]);
+        $cart = $this->getCart();
 
         $cartItem = CartItem::where('cart_id', $cart->id)
             ->where('variant_id', $variant->id)
             ->first();
 
+        $newQuantity = $request->quantity;
+
         if ($cartItem) {
-            $newQuantity = $cartItem->quantity + $request->quantity;
+            $newQuantity += $cartItem->quantity;
+        }
 
-            if ($newQuantity > $variant->stock_quantity) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Số lượng vượt quá tồn kho.',
-                ], 422);
-            }
+        if ($newQuantity > $variant->stock_quantity) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Số lượng vượt quá tồn kho.',
+            ], 422);
+        }
 
+        if ($cartItem) {
             $cartItem->update([
                 'quantity' => $newQuantity,
             ]);
@@ -75,7 +93,7 @@ class CartController extends Controller
             $cartItem = CartItem::create([
                 'cart_id' => $cart->id,
                 'variant_id' => $variant->id,
-                'quantity' => $request->quantity,
+                'quantity' => $newQuantity,
             ]);
         }
 
@@ -95,13 +113,22 @@ class CartController extends Controller
 
         $cart = $this->getCart();
 
-        $cartItem = $cart->cartItems()->find($id);
+        $cartItem = $cart->cartItems()
+            ->with('variant')
+            ->find($id);
 
         if (!$cartItem) {
             return response()->json([
                 'success' => false,
                 'message' => 'Sản phẩm không tồn tại trong giỏ hàng.',
             ], 404);
+        }
+
+        if ($request->quantity > $cartItem->variant->stock_quantity) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Số lượng vượt quá tồn kho.',
+            ], 422);
         }
 
         $cartItem->update([
@@ -111,7 +138,7 @@ class CartController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Cập nhật giỏ hàng thành công.',
-            'data' => $cartItem,
+            'data' => $cartItem->load('variant.product'),
         ]);
     }
 
