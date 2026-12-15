@@ -71,3 +71,20 @@ Route::post('/forgot-password', [ResetPasswordController::class, 'sendMail'])
 
 Route::post('/reset-password', [ResetPasswordController::class, 'reset'])
     ->middleware('throttle:5,1');
+
+// Quản lý giỏ hàng
+use App\Http\Controllers\Api\CartController;
+
+Route::middleware('auth:sanctum')->group(function () {
+
+    Route::get('/cart', [CartController::class, 'index']);
+
+    Route::post('/cart/add', [CartController::class, 'add']);
+
+    Route::put('/cart/update/{id}', [CartController::class, 'update']);
+
+    Route::delete('/cart/remove/{id}', [CartController::class, 'remove']);
+
+    Route::delete('/cart/clear', [CartController::class, 'clear']);
+
+});
