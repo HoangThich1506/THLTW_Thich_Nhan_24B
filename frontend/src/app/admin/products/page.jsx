@@ -4,7 +4,7 @@ import {
   products,
   getCategoryName,
   getBrandName,
-} from "@/app/data/mock";
+} from "@/app/lib/products";
 
 import { paginate } from "@/app/lib/paginate";
 import { formatPrice } from "@/app/lib/format";
