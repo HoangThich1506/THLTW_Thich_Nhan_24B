@@ -1,9 +1,9 @@
 import Link from "next/link";
 
-import { categories, brands } from "@/data/mock";
+import { categories, brands } from "@/app/data/mock";
 
-import DemoForm from "@/components/ui/DemoForm";
-import Field from "@/components/ui/Field";
+import DemoForm from "@/app/components/ui/DemoForm";
+import Field from "@/app/components/ui/Field";
 
 export default function ProductForm({ product }) {
   const p = product ?? {};

@@ -4,16 +4,16 @@ import {
   products,
   getCategoryName,
   getBrandName,
-} from "@/data/mock";
+} from "@/app/data/mock";
 
-import { paginate } from "@/lib/paginate";
-import { formatPrice } from "@/lib/format";
+import { paginate } from "@/app/lib/paginate";
+import { formatPrice } from "@/app/lib/format";
 
-import PageHeader from "@/components/admin/PageHeader";
-import SearchForm from "@/components/admin/SearchForm";
-import StatusBadge from "@/components/admin/StatusBadge";
-import Table from "@/components/admin/Table";
-import Pagination from "@/components/ui/Pagination";
+import PageHeader from "@/app/components/admin/PageHeader";
+import SearchForm from "@/app/components/admin/SearchForm";
+import StatusBadge from "@/app/components/admin/StatusBadge";
+import Table from "@/app/components/admin/Table";
+import Pagination from "@/app/components/ui/Pagination";
 
 export const metadata = {
   title: "Quản lý sản phẩm",

@@ -1,19 +1,34 @@
-import { products, categories, brands } from "@/data/mock";
 
+import {
+  products,
+  categories,
+  brands,
+} from "@/app/data/mock";
+
+// Export dữ liệu để các trang Admin sử dụng
+export { products, categories, brands };
+
+// Lấy sản phẩm theo ID
 export function getProductById(id) {
-    return products.find(
-        (product) => String(product.id) === String(id)
-    );
+  return products.find(
+    (item) => Number(item.id) === Number(id)
+  );
 }
 
-export function getCategoryName(id) {
-    return categories.find(
-        (category) => String(category.id) === String(id)
-    )?.name ?? "—";
+// Lấy tên danh mục
+export function getCategoryName(categoryId) {
+  const category = categories.find(
+    (item) => Number(item.id) === Number(categoryId)
+  );
+
+  return category?.name || "Không xác định";
 }
 
-export function getBrandName(id) {
-    return brands.find(
-        (brand) => String(brand.id) === String(id)
-    )?.name ?? "—";
+// Lấy tên thương hiệu
+export function getBrandName(brandId) {
+  const brand = brands.find(
+    (item) => Number(item.id) === Number(brandId)
+  );
+
+  return brand?.name || "Không xác định";
 }

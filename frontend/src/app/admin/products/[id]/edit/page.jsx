@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 
-import { getProductById } from "@/data/mock";
+import { getProductById } from "@/app/lib/products";
 
-import PageHeader from "@/components/admin/PageHeader";
-import ProductForm from "@/components/admin/ProductForm";
+import PageHeader from "@/app/components/admin/PageHeader";
+import ProductForm from "@/app/components/admin/ProductForm";
 
 export const metadata = {
   title: "Sửa sản phẩm",

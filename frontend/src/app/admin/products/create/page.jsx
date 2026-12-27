@@ -1,5 +1,5 @@
-import PageHeader from "@/components/admin/PageHeader";
-import ProductForm from "@/components/admin/ProductForm";
+import PageHeader from "@/app/components/admin/PageHeader";
+import ProductForm from "@/app/components/admin/ProductForm";
 
 export const metadata = {
   title: "Thêm sản phẩm",
