@@ -24,9 +24,9 @@ export default function AdminProductsPage() {
       localStorage.getItem("deletedProducts") || "[]"
     );
 
-    setProductList(
-      products.filter((p) => !deleted.includes(p.id))
-    );
+  //   setProductList(
+  //     products.filter((p) => !deleted.includes(p.id))
+  //   );
   }, []);
 
   // Xóa sản phẩm
