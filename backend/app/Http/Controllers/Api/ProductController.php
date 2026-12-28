@@ -9,6 +9,9 @@ use Illuminate\Http\Request;
 use App\Models\product as Product;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use App\Http\Resources\ProductResource;
+use App\Models\ProductVariant;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
 {
@@ -53,19 +56,76 @@ class ProductController extends Controller
         return new ProductResource($product);
     }
 
-    // Thêm sản phẩm
-    public function store(StoreProductRequest $request)
-    {
-        $product = new Product();
+   
+   // Thêm sản phẩm
+public function store(StoreProductRequest $request)
+{
+    $data = $request->validated();
 
-        $this->saveProduct($product, $request->validated());
+    $imagePath = null;
 
-        $product->load(['category', 'brand', 'primaryImage']);
+    try {
+        // Lưu hình ảnh vào thư mục storage
+        if ($request->hasFile('image')) {
+            $imagePath = $request
+                ->file('image')
+                ->store('products', 'public');
 
-        return (new ProductResource($product))
-            ->response()
-            ->setStatusCode(201);
+            if (!$imagePath) {
+                throw new \RuntimeException(
+                    'Không thể lưu ảnh sản phẩm.'
+                );
+            }
+        }
+
+        $product = DB::transaction(function () use (
+            $data,
+            $imagePath
+        ) {
+            // Lưu vào bảng products
+            $product = new Product();
+
+            $this->saveProduct($product, $data);
+
+            // Lưu vào bảng product_images
+            if ($imagePath) {
+                $product->images()->create([
+                    'image' => $imagePath,
+                    'is_primary' => true,
+                ]);
+            }
+
+            // Lưu vào bảng product_variants
+            ProductVariant::create([
+                'product_id' => $product->id,
+                'size' => $data['size'] ?? 'Free Size',
+                'color' => $data['color'] ?? 'Mặc định',
+                'stock_quantity' => $data['stock_quantity'],
+            ]);
+
+            return $product;
+        });
+
+    } catch (\Throwable $e) {
+        // Dọn ảnh nếu lưu database thất bại
+        if ($imagePath) {
+            Storage::disk('public')->delete($imagePath);
+        }
+
+        throw $e;
     }
+
+    // Lấy lại thông tin sản phẩm
+    $product->load([
+        'category',
+        'brand',
+        'primaryImage',
+    ]);
+
+    return (new ProductResource($product))
+        ->response()
+        ->setStatusCode(201);
+}
 
     // Cập nhật sản phẩm
     public function update(StoreProductRequest $request, Product $product): ProductResource
@@ -78,12 +138,12 @@ class ProductController extends Controller
     }
 
     // Xóa mềm
-    public function destroy(Product $product)
-    {
-        $product->delete();
+public function destroy(Product $product)
+{
+    $product->delete();
 
-        return response()->noContent();
-    }
+    return response()->noContent();
+}
 
     // Thùng rác
     public function trash(): AnonymousResourceCollection

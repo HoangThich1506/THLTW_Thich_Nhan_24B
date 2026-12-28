@@ -47,4 +47,21 @@ export const productService = {
   forceDelete(id) {
     return api.delete(`${productUrl}/${id}/force`);
   },
+  
+};
+// Lấy danh mục và thương hiệu từ Laravel
+export const catalogService = {
+  getCategories: () =>
+    api.get("/categories", {
+      params: {
+        per_page: 100,
+      },
+    }),
+
+  getBrands: () =>
+    api.get("/brands", {
+      params: {
+        per_page: 100,
+      },
+    }),
 };

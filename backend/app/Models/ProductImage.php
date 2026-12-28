@@ -8,6 +8,9 @@ class ProductImage extends Model
 {
     protected $table = 'product_images';
 
+    // Bảng product_images chỉ có created_at
+    const UPDATED_AT = null;
+
     protected $fillable = [
         'product_id',
         'image',
@@ -21,6 +24,6 @@ class ProductImage extends Model
 
     public function product()
     {
-        return $this->belongsTo(Product::class, 'product_id');
+        return $this->belongsTo(Product::class);
     }
 }
