@@ -12,19 +12,33 @@ class ProductResource extends JsonResource
      *
      * @return array<string,mixed>
      */
-    public function toArray(Request $request): array
+    public function toArray($request): array
     {
         return [
             'id' => $this->id,
+
             'name' => $this->product_name,
             'slug' => $this->slug,
+            'sku' => $this->sku,
+
             'status' => $this->status,
+
             'category_id' => $this->category_id,
+            'category' => $this->whenLoaded('category'),
+
             'brand_id' => $this->brand_id,
+            'brand' => $this->whenLoaded('brand'),
+
             'price' => $this->price,
+            'sale_price' => $this->sale_price,
+
             'description' => $this->description,
-            'image' => $this->image,
-            'stock_quantity' => $this->stock_quantity,
+            'material' => $this->material,
+            'gender' => $this->gender,
+
+            'is_featured' => $this->is_featured,
+
+            'image' => $this->primaryImage?->image,
         ];
     }
 }
