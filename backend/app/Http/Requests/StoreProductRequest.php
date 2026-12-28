@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\support\Str;
+use Illuminate\Support\Str;
 
 class StoreProductRequest extends FormRequest
 {
@@ -12,53 +12,145 @@ class StoreProductRequest extends FormRequest
     {
         return true;
     }
+
+    // Tự tạo slug nếu người dùng để trống
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'slug' => $this->slug ?? Str::slug($this->name),
-        ]);
+        if (!$this->filled('slug')) {
+            $this->merge([
+                'slug' => Str::slug((string) $this->name),
+            ]);
+        }
     }
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string,ValidationRule|array<mixed>|string>
-     */
+
+    // Kiểm tra dữ liệu
     public function rules(): array
     {
         $id = $this->route('product')?->id;
+
         return [
-            'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'brand_id' => ['required', 'integer', 'exists:brands,id'],
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', Rule::unique('products', 'slug')->ignore($id)],
-            'status' => ['required', 'boolean'],
-            'price' => ['required', 'numeric'],
-            'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'image', 'max:2048'],
-            'stock_quantity' => ['required', 'integer'],
+            'name' => [
+                'required',
+                'string',
+                'max:200',
+            ],
+
+            'slug' => [
+                'required',
+                'string',
+                'max:220',
+                Rule::unique('products', 'slug')->ignore($id),
+            ],
+
+            'category_id' => [
+                'required',
+                'integer',
+                'exists:categories,id',
+            ],
+
+            'brand_id' => [
+                'required',
+                'integer',
+                'exists:brands,id',
+            ],
+
+            'sku' => [
+                'nullable',
+                'string',
+                'max:100',
+                Rule::unique('products', 'sku')->ignore($id),
+            ],
+
+            'price' => [
+                'required',
+                'numeric',
+                'min:0',
+            ],
+
+            'sale_price' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                'lte:price',
+            ],
+
+            'description' => [
+                'nullable',
+                'string',
+            ],
+
+            'stock_quantity' => [
+                'required',
+                'integer',
+                'min:0',
+            ],
+
+            'size' => [
+                'nullable',
+                'string',
+                'max:30',
+            ],
+
+            'color' => [
+                'nullable',
+                'string',
+                'max:50',
+            ],
+
+            'image' => [
+                'nullable',
+                'image',
+                'max:2048',
+            ],
+
+            'status' => [
+                'required',
+                'boolean',
+            ],
+
+            'is_featured' => [
+                'nullable',
+                'boolean',
+            ],
         ];
     }
+
+    // Thông báo lỗi
     public function messages(): array
     {
         return [
-            'category_id.required' => 'Vui lòng chọn danh mục.',
-            'category_id.integer' => 'Danh mục phải là một số nguyên.',
-            'category_id.exists' => 'Danh mục không tồn tại.',
-            'brand_id.required' => 'Vui lòng chọn thương hiệu.',
-            'brand_id.integer' => 'Thương hiệu phải là một số nguyên.',
-            'brand_id.exists' => 'Thương hiệu không tồn tại.',
-            'name.required' => 'Vui lòng nhập tên sản phẩm.',
-            'name.string' => 'Tên sản phẩm phải là một chuỗi.',
-            'name.max' => 'Tên sản phẩm không được vượt quá 255 ký tự.',
-            'slug.unique' => 'Slug đã tồn tại.',
-            'status.boolean' => 'Trạng thái phải là giá trị boolean.',
-            'price.required' => 'Vui lòng nhập giá sản phẩm.',
-            'price.numeric' => 'Giá sản phẩm phải là một số.',
-            'description.string' => 'Mô tả sản phẩm phải là một chuỗi.',
-            'image.image' => 'Ảnh sản phẩm phải là một tệp hình ảnh.',
-            'image.max' => 'Ảnh sản phẩm không được vượt quá 2MB.',
-            'stock_quantity.required' => 'Vui lòng nhập số lượng tồn kho.',
-            'stock_quantity.integer' => 'Số lượng tồn kho phải là một số nguyên.',
+            'name.required' =>
+                'Vui lòng nhập tên sản phẩm.',
+
+            'slug.unique' =>
+                'Slug đã tồn tại.',
+
+            'sku.unique' =>
+                'Mã sản phẩm đã tồn tại.',
+
+            'category_id.required' =>
+                'Vui lòng chọn danh mục.',
+
+            'brand_id.required' =>
+                'Vui lòng chọn thương hiệu.',
+
+            'price.required' =>
+                'Vui lòng nhập giá sản phẩm.',
+
+            'price.min' =>
+                'Giá sản phẩm không được âm.',
+
+            'sale_price.lte' =>
+                'Giá khuyến mãi không được lớn hơn giá bán.',
+
+            'stock_quantity.required' =>
+                'Vui lòng nhập số lượng tồn kho.',
+
+            'image.image' =>
+                'File phải là hình ảnh.',
+
+            'image.max' =>
+                'Hình ảnh không được vượt quá 2MB.',
         ];
     }
 }

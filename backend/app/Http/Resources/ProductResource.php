@@ -2,43 +2,64 @@
 
 namespace App\Http\Resources;
 
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
+use App\Models\ProductVariant;
 
 class ProductResource extends JsonResource
 {
-    /**
-     * Transform the resource into an array.
-     *
-     * @return array<string,mixed>
-     */
     public function toArray($request): array
     {
+        $image = $this->primaryImage?->image;
+
         return [
             'id' => $this->id,
 
             'name' => $this->product_name,
+
             'slug' => $this->slug,
+
             'sku' => $this->sku,
 
-            'status' => $this->status,
-
             'category_id' => $this->category_id,
-            'category' => $this->whenLoaded('category'),
+
+            'category' => $this->whenLoaded(
+                'category',
+                fn () => new CategoryResource($this->category)
+            ),
 
             'brand_id' => $this->brand_id,
-            'brand' => $this->whenLoaded('brand'),
+
+            'brand' => $this->whenLoaded(
+                'brand',
+                fn () => new BrandResource($this->brand)
+            ),
 
             'price' => $this->price,
+
             'sale_price' => $this->sale_price,
 
             'description' => $this->description,
+
             'material' => $this->material,
+
             'gender' => $this->gender,
 
             'is_featured' => $this->is_featured,
 
-            'image' => $this->primaryImage?->image,
+            'status' => $this->status,
+
+            // Tổng số lượng tồn kho
+            'stock_quantity' =>
+                ProductVariant::where(
+                    'product_id',
+                    $this->id
+                )->sum('stock_quantity'),
+
+            // Đường dẫn hình ảnh
+            'image' => $image
+                ? Storage::disk('public')->url($image)
+                : null,
         ];
     }
 }
