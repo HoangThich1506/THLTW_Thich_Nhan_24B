@@ -1,30 +1,21 @@
-
 export default function Field({
   label,
-  name,
   error,
-  required = false,
-  hint,
   children,
 }) {
   return (
-    <div className="form-group">
-      {label && (
-        <label htmlFor={name} className="form-label">
-          {label}
-          {required && <span className="text-danger"> *</span>}
-        </label>
-      )}
+    <label className="block">
+      <span className="mb-1 block text-sm font-medium">
+        {label}
+      </span>
 
       {children}
 
-      {hint && !error && (
-        <small className="form-hint">{hint}</small>
-      )}
-
       {error && (
-        <small className="form-error">{error}</small>
+        <span className="mt-1 block text-xs text-accent">
+          {error}
+        </span>
       )}
-    </div>
+    </label>
   );
 }
