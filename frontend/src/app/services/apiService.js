@@ -1,56 +1,50 @@
-import api from "@/lib/axios";
+import api from "@/app/lib/axios";
 
-// Tạo service dùng chung
-function createService(url) {
-  return {
-    getAll: (params) =>
-      api.get(url, { params }),
+const productUrl = "/products";
 
-    getById: (id) =>
-      api.get(`${url}/${id}`),
+export const productService = {
+  // Lấy danh sách sản phẩm
+  getAll(params = {}) {
+    return api.get(productUrl, { params });
+  },
 
-    create: (data) =>
-      api.post(url, data),
+  // Lấy chi tiết sản phẩm
+  getById(id) {
+    return api.get(`${productUrl}/${id}`);
+  },
 
-    update: (id, data) => {
-      if (data instanceof FormData) {
-        data.append("_method", "PUT");
+  // Thêm sản phẩm
+  create(data) {
+    return api.post(productUrl, data);
+  },
 
-        return api.post(`${url}/${id}`, data);
-      }
+  // Cập nhật sản phẩm
+  update(id, data) {
+    if (data instanceof FormData) {
+      data.append("_method", "PUT");
+      return api.post(`${productUrl}/${id}`, data);
+    }
 
-      return api.put(`${url}/${id}`, data);
-    },
+    return api.put(`${productUrl}/${id}`, data);
+  },
 
-    remove: (id) =>
-      api.delete(`${url}/${id}`),
+  // Xóa mềm sản phẩm
+  remove(id) {
+    return api.delete(`${productUrl}/${id}`);
+  },
 
-    getTrashed: (params) =>
-      api.get(`${url}/trashed`, { params }),
+  // Lấy sản phẩm trong thùng rác
+  getTrashed(params = {}) {
+    return api.get(`${productUrl}/trash`, { params });
+  },
 
-    restore: (id) =>
-      api.patch(`${url}/${id}/restore`),
+  // Khôi phục sản phẩm
+  restore(id) {
+    return api.patch(`${productUrl}/${id}/restore`);
+  },
 
-    forceDelete: (id) =>
-      api.delete(`${url}/${id}/force`),
-  };
-}
-
-// Service quản lý dữ liệu
-export const productService =
-  createService("/admin/products");
-
-export const categoryService =
-  createService("/admin/categories");
-
-export const brandService =
-  createService("/admin/brands");
-
-// Service danh mục và nhãn hàng
-export const catalogService = {
-  getCategories: () =>
-    api.get("/categories"),
-
-  getBrands: () =>
-    api.get("/brands"),
+  // Xóa vĩnh viễn
+  forceDelete(id) {
+    return api.delete(`${productUrl}/${id}/force`);
+  },
 };
