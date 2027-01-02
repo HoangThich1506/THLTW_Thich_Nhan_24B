@@ -1,6 +1,5 @@
 import PageHeader from "@/app/components/admin/PageHeader";
-
-import CreateProductForm from "@/app/components/admin/CreateProductForm";
+import ProductForm from "@/app/components/admin/ProductForm";
 
 export const metadata = {
   title: "Thêm sản phẩm",
@@ -12,7 +11,7 @@ export default function CreateProductPage() {
 
       <PageHeader title="Thêm sản phẩm" />
 
-      <CreateProductForm />
+      <ProductForm />
 
     </div>
   );
