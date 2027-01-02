@@ -65,3 +65,51 @@ export const catalogService = {
       },
     }),
 };
+// ==============================
+// SERVICE QUẢN LÝ DANH MỤC
+// ==============================
+
+export const categoryService = {
+
+  // Lấy danh sách quản trị
+  getAll(params = {}) {
+    return api.get("/admin/categories", {
+      params,
+    });
+  },
+
+  // Lấy chi tiết danh mục
+  getById(id) {
+    return api.get(`/categories/${id}`);
+  },
+
+  // Thêm danh mục
+  create(data) {
+    return api.post("/categories", data);
+  },
+
+  // Sửa danh mục
+  update(id, data) {
+    return api.put(`/categories/${id}`, data);
+  },
+
+  // Xóa mềm
+  remove(id) {
+    return api.delete(`/categories/${id}`);
+  },
+
+  // Danh sách thùng rác
+  getTrashed() {
+    return api.get("/categories/trash");
+  },
+
+  // Phục hồi
+  restore(id) {
+    return api.patch(`/categories/${id}/restore`);
+  },
+
+  // Xóa vĩnh viễn
+  forceDelete(id) {
+    return api.delete(`/categories/${id}/force`);
+  },
+};
