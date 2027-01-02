@@ -58,7 +58,12 @@ class ProductResource extends JsonResource
 
             // Đường dẫn hình ảnh
             'image' => $image
-                ? Storage::disk('public')->url($image)
+                ? (
+                    str_starts_with($image, 'https://') ||
+                    str_starts_with($image, 'http://')
+                        ? $image
+                        : Storage::disk('public')->url($image)
+                )
                 : null,
         ];
     }
