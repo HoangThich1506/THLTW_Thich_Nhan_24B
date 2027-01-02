@@ -1,244 +1,322 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
-import Table from "@/app/components/admin/Table";
-import StatusBadge from "@/app/components/admin/StatusBadge";
-import DemoForm from "@/app/components/ui/DemoForm";
-import Field from "@/app/components/ui/Field";
+import { categoryService } from "@/app/services/apiService";
 
-export default function CategoryManager({
-  initialCategories,
-  products,
-  editId,
-}) {
-  const router = useRouter();
+import { getErrorMessage } from "@/app/lib/axios";
 
-  const [categories, setCategories] =
-    useState(initialCategories);
+import CategoryForm from "./CategoryForm";
+import Table from "./Table";
+import StatusBadge from "./StatusBadge";
 
-  // Tìm danh mục đang sửa
-  const editing = categories.find(
-    (c) => c.id === editId
-  );
+import Alert from "@/app/components/ui/Alert";
+import Pagination from "@/app/components/ui/Pagination";
 
-  // Đếm số sản phẩm thuộc danh mục
-  const countProducts = (id) =>
-    products.filter((p) => p.category_id === id).length;
+const PER_PAGE = 5;
 
-  // Lấy danh mục cha
-  const parents = categories.filter(
-    (c) => !c.parent_id && c.id !== editing?.id
-  );
+export default function CategoryManager() {
 
-  // Thêm và sửa danh mục
-  function handleSave(formData) {
-    const data = {
-      name: formData.get("name").trim(),
-      slug: formData.get("slug").trim(),
-      parent_id: Number(formData.get("parent_id")) || null,
-      status: formData.has("status") ? 1 : 0,
+  // Danh sách danh mục
+  const [categories, setCategories] = useState([]);
+
+  // Danh mục cha
+  const [parents, setParents] = useState([]);
+
+  // Thông tin phân trang
+  const [meta, setMeta] = useState(null);
+
+  // Danh mục đang sửa
+  const [editing, setEditing] = useState(null);
+
+  // Tìm kiếm
+  const [keyword, setKeyword] = useState("");
+  const [search, setSearch] = useState("");
+
+  // Trang hiện tại
+  const [page, setPage] = useState(1);
+
+  // Tải lại dữ liệu
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Thông báo
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  // Trạng thái
+  const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+
+  // ==========================
+  // LẤY DANH SÁCH DANH MỤC
+  // ==========================
+
+  useEffect(() => {
+    let ignore = false;
+
+    async function loadCategories() {
+      try {
+        setLoading(true);
+        setError("");
+
+        const res = await categoryService.getAll({
+          keyword: search || undefined,
+          page,
+          per_page: PER_PAGE,
+        });
+
+        if (ignore) return;
+
+        setCategories(res.data.data);
+        setMeta(res.data.meta);
+
+      } catch (err) {
+        if (!ignore) {
+          setError(getErrorMessage(err));
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadCategories();
+
+    return () => {
+      ignore = true;
     };
 
-    if (!data.name || !data.slug) {
-      alert("Vui lòng nhập tên và slug.");
-      return false;
+  }, [page, search, reloadKey]);
+
+  // ==========================
+  // LẤY DANH MỤC CHA
+  // ==========================
+
+  useEffect(() => {
+    let ignore = false;
+
+    async function loadParents() {
+      try {
+        const allCategories = [];
+
+        let currentPage = 1;
+        let lastPage = 1;
+
+        do {
+          const res = await categoryService.getAll({
+            page: currentPage,
+            per_page: 100,
+          });
+
+          if (ignore) return;
+
+          allCategories.push(...res.data.data);
+
+          lastPage = res.data.meta.last_page;
+          currentPage++;
+
+        } while (currentPage <= lastPage);
+
+        setParents(
+          allCategories.filter(
+            (c) => c.parent_id === null
+          )
+        );
+
+      } catch (err) {
+        if (!ignore) {
+          setError(getErrorMessage(err));
+        }
+      }
     }
 
-    if (
-      categories.some(
-        (c) => c.slug === data.slug && c.id !== editing?.id
-      )
-    ) {
-      alert("Slug đã tồn tại.");
-      return false;
-    }
+    loadParents();
 
-    if (
-      editing &&
-      data.parent_id &&
-      categories.some((c) => c.parent_id === editing.id)
-    ) {
-      alert("Danh mục đang có danh mục con.");
-      return false;
-    }
+    return () => {
+      ignore = true;
+    };
+  }, [reloadKey]);
 
-    if (editing) {
-      // Sửa danh mục
-      setCategories((prev) =>
-        prev.map((c) =>
-          c.id === editing.id
-            ? { ...c, ...data }
-            : c
-        )
-      );
+  // ==========================
+  // TÌM KIẾM
+  // ==========================
 
-      router.replace("/admin/categories");
-    } else {
-      // Thêm danh mục
-      const newCategory = {
-        id: Math.max(0, ...categories.map((c) => c.id)) + 1,
-        ...data,
-      };
+  function handleSearch(e) {
+    e.preventDefault();
 
-      setCategories((prev) => [...prev, newCategory]);
+    setPage(1);
+    setSearch(keyword.trim());
+  }
+ function handleSuccess(message) {
+    setNotice(message);
+    setError("");
+    setEditing(null);
+    setReloadKey((prev) => prev + 1);
+  }
 
-      formData; // Không cần gửi API ở Buổi 1
+  // ==========================
+  // XÓA MỀM DANH MỤC
+  // ==========================
+
+  async function handleDelete(category) {
+    if (deleting) return;
+
+    if (!window.confirm(
+      `Bạn có muốn xóa danh mục "${category.name}"?`
+    )) return;
+
+    try {
+      setDeleting(true);
+      setError("");
+      setNotice("");
+
+      await categoryService.remove(category.id);
+
+      setNotice("Đã chuyển danh mục vào thùng rác!");
+
+      if (editing?.id === category.id) {
+        setEditing(null);
+      }
+
+      if (categories.length === 1 && page > 1) {
+        setPage((prev) => prev - 1);
+      } else {
+        setReloadKey((prev) => prev + 1);
+      }
+
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setDeleting(false);
     }
   }
 
-  // Xóa danh mục
-  function handleDelete(id) {
-    if (countProducts(id) > 0) {
-      alert("Danh mục đang có sản phẩm, không thể xóa.");
-      return;
-    }
-
-    if (categories.some((c) => c.parent_id === id)) {
-      alert("Danh mục đang có danh mục con.");
-      return;
-    }
-
-    if (!confirm("Bạn có chắc muốn xóa danh mục này?")) {
-      return;
-    }
-
-    setCategories((prev) =>
-      prev.filter((c) => c.id !== id)
-    );
-
-    if (editing?.id === id) {
-      router.replace("/admin/categories");
-    }
-  }
+  // ==========================
+  // GIAO DIỆN
+  // ==========================
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[320px_1fr]">
+    <div className="space-y-5">
 
-      {/* FORM THÊM VÀ SỬA */}
-      <DemoForm
-        key={editing?.id ?? "new"}
-        onSave={handleSave}
-        message="Đã lưu danh mục."
-        className="h-fit space-y-4 rounded-lg border bg-white p-5"
-      >
-        <h2 className="font-semibold">
-          {editing
-            ? `Sửa: ${editing.name}`
-            : "Thêm danh mục"}
-        </h2>
+      <Alert type="error">{error}</Alert>
+      <Alert type="success">{notice}</Alert>
 
-        <Field label="Tên danh mục">
-          <input
-            name="name"
-            defaultValue={editing?.name}
-            required
-            className="input"
-          />
-        </Field>
+      <div className="grid items-start gap-6 lg:grid-cols-[320px_1fr]">
 
-        <Field label="Slug">
-          <input
-            name="slug"
-            defaultValue={editing?.slug}
-            required
-            className="input"
-          />
-        </Field>
+        {/* Form thêm và sửa */}
+        <CategoryForm
+          key={editing?.id ?? "new"}
+          editing={editing}
+          parents={parents}
+          onSuccess={handleSuccess}
+          onCancel={() => setEditing(null)}
+        />
 
-        <Field label="Danh mục cha">
-          <select
-            name="parent_id"
-            defaultValue={editing?.parent_id ?? ""}
-            className="input"
+        <div className="space-y-4">
+
+          {/* Tìm kiếm */}
+          <form
+            onSubmit={handleSearch}
+            className="flex gap-2"
           >
-            <option value="">
-              -- Không (danh mục gốc) --
-            </option>
+            <input
+              type="text"
+              placeholder="Tìm tên danh mục hoặc slug..."
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              className="input flex-1"
+            />
 
-            {parents.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </Field>
+            <button type="submit" className="btn">
+              Tìm kiếm
+            </button>
+          </form>
 
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="status"
-            defaultChecked={
-              editing ? editing.status === 1 : true
-            }
-          />
-          Hiển thị
-        </label>
-
-        <div className="flex gap-2">
-          <button type="submit" className="btn">
-            {editing ? "Cập nhật" : "Thêm mới"}
-          </button>
-
-          {editing && (
-            <Link
-              href="/admin/categories"
-              className="btn-outline"
+          {/* Danh sách danh mục */}
+          {loading ? (
+            <p>Đang tải dữ liệu...</p>
+          ) : (
+            <Table
+              headers={[
+                "ID",
+                "Tên danh mục",
+                "Slug",
+                "Danh mục cha",
+                "Trạng thái",
+                "Thao tác",
+              ]}
             >
-              Hủy
-            </Link>
+              {categories.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="text-center">
+                    Không có danh mục nào.
+                  </td>
+                </tr>
+              ) : (
+                categories.map((c) => (
+                  <tr key={c.id}>
+                    <td>{c.id}</td>
+
+                    <td className="font-medium">
+                      {c.name}
+                    </td>
+
+                    <td>{c.slug}</td>
+
+                    <td>
+                      {c.parent_id === null
+                        ? "Danh mục gốc"
+                        : parents.find(
+                            (p) => p.id === c.parent_id
+                          )?.name ?? "Không tìm thấy"}
+                    </td>
+
+                    <td>
+                      <StatusBadge status={Number(c.status)} />
+                    </td>
+
+                    <td className="space-x-3">
+
+                      <button
+                        type="button"
+                        className="text-blue-600"
+                        onClick={() => {
+                          setEditing(c);
+                          setNotice("");
+                          setError("");
+                        }}
+                      >
+                        Sửa
+                      </button>
+
+                      <button
+                        type="button"
+                        className="text-red-600"
+                        disabled={deleting}
+                        onClick={() => handleDelete(c)}
+                      >
+                        Xóa
+                      </button>
+
+                    </td>
+                  </tr>
+                ))
+              )}
+            </Table>
           )}
+
+          {/* Phân trang */}
+          {meta && !loading && (
+            <Pagination
+              currentPage={meta.current_page}
+              totalPages={meta.last_page}
+              onPageChange={setPage}
+            />
+          )}
+
         </div>
-      </DemoForm>
-
-      {/* BẢNG DANH MỤC */}
-      <Table
-        headers={[
-          "ID",
-          "Tên danh mục",
-          "Slug",
-          "Số sản phẩm",
-          "Trạng thái",
-          "Thao tác",
-        ]}
-      >
-        {categories.map((c) => (
-          <tr key={c.id}>
-            <td>{c.id}</td>
-
-            <td className="font-medium">
-              {c.name}
-            </td>
-
-            <td>{c.slug}</td>
-
-            <td>{countProducts(c.id)}</td>
-
-            <td>
-              <StatusBadge status={c.status} />
-            </td>
-
-            <td className="space-x-3 whitespace-nowrap">
-              <Link
-                href={`/admin/categories?edit=${c.id}`}
-                className="text-brand"
-              >
-                Sửa
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => handleDelete(c.id)}
-                className="text-accent"
-              >
-                Xóa
-              </button>
-            </td>
-          </tr>
-        ))}
-      </Table>
+      </div>
     </div>
   );
 }
