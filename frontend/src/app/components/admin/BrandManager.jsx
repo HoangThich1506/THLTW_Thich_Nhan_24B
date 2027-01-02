@@ -1,359 +1,286 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
-import Table from "@/app/components/admin/Table";
-import StatusBadge from "@/app/components/admin/StatusBadge";
-import DemoForm from "@/app/components/ui/DemoForm";
-import Field from "@/app/components/ui/Field";
+import { brandService } from "@/app/services/apiService";
+import { getErrorMessage } from "@/app/lib/axios";
 
-export default function BrandManager({
-  initialBrands,
-  products,
-  editId,
-}) {
-  const router = useRouter();
+import BrandForm from "./BrandForm";
+import Table from "./Table";
+import StatusBadge from "./StatusBadge";
 
-  // Khởi tạo danh sách thương hiệu từ mock.js
-  const [brands, setBrands] = useState(initialBrands);
+import Alert from "@/app/components/ui/Alert";
+import Pagination from "@/app/components/ui/Pagination";
 
-  // Tìm thương hiệu đang sửa
-  const editing = brands.find(
-    (b) => b.id === editId
+const PER_PAGE = 5;
+
+// Đọc toàn bộ các trang API trả về để tìm kiếm phía frontend.
+async function loadAllBrands(isCancelled) {
+  const items = [];
+
+  let page = 1;
+  let lastPage = 1;
+
+  do {
+    const res = await brandService.getAll({
+      page,
+      per_page: 100,
+    });
+
+    if (isCancelled()) return [];
+
+    const result = res.data;
+
+    if (Array.isArray(result)) {
+      return result;
+    }
+
+    items.push(...(result.data ?? []));
+
+    lastPage =
+      result.meta?.last_page ??
+      result.last_page ??
+      1;
+
+    page++;
+  } while (page <= lastPage);
+
+  return items;
+}
+
+export default function BrandManager() {
+  const [brands, setBrands] = useState([]);
+  const [editing, setEditing] = useState(null);
+
+  const [keyword, setKeyword] = useState("");
+  const [search, setSearch] = useState("");
+
+  const [page, setPage] = useState(1);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  // Lấy danh sách thương hiệu
+  useEffect(() => {
+    let ignore = false;
+
+    async function loadBrands() {
+      try {
+        setLoading(true);
+        setError("");
+
+        const items = await loadAllBrands(() => ignore);
+
+        if (ignore) return;
+
+        setBrands(items);
+      } catch (err) {
+        if (!ignore) {
+          setError(getErrorMessage(err));
+          setBrands([]);
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadBrands();
+
+    return () => {
+      ignore = true;
+    };
+  }, [reloadKey]);
+
+  // Tìm theo tên hoặc slug
+  const filteredBrands = brands.filter((brand) => {
+    const text = `${brand.name ?? ""} ${brand.slug ?? ""}`;
+
+    return text
+      .toLowerCase()
+      .includes(search.toLowerCase());
+  });
+
+  // Phân trang phía frontend
+  const lastPage = Math.max(
+    1,
+    Math.ceil(filteredBrands.length / PER_PAGE)
   );
 
-  // Đếm số sản phẩm thuộc thương hiệu
-  function countProducts(id) {
-    return products.filter(
-      (p) => p.brand_id === id
-    ).length;
+  const currentPage = Math.min(page, lastPage);
+
+  const visibleBrands = filteredBrands.slice(
+    (currentPage - 1) * PER_PAGE,
+    currentPage * PER_PAGE
+  );
+
+  function handleSearch(e) {
+    e.preventDefault();
+
+    setPage(1);
+    setSearch(keyword.trim());
   }
 
-  // ==============================
-  // THÊM VÀ SỬA THƯƠNG HIỆU
-  // ==============================
-  function handleSave(formData) {
-    // Lấy dữ liệu từ form
-    const name = formData.get("name").trim();
+  function handleSuccess(message) {
+    setNotice(message);
+    setError("");
+    setEditing(null);
 
-    const slug = formData
-      .get("slug")
-      .trim()
-      .toLowerCase();
+    setReloadKey((prev) => prev + 1);
+  }
 
-    const logo = formData.get("logo");
+  async function handleDelete(brand) {
+    if (deleting) return;
 
-    const status = formData.has("status") ? 1 : 0;
-
-    // Kiểm tra dữ liệu
-    if (!name || !slug) {
-      alert("Vui lòng nhập đầy đủ thông tin!");
-      return false;
-    }
-
-    // Kiểm tra trùng slug
-    const exists = brands.some(
-      (b) =>
-        b.slug === slug &&
-        b.id !== editing?.id
+    const confirmed = window.confirm(
+      `Bạn có muốn chuyển thương hiệu "${brand.name}" vào thùng rác?`
     );
 
-    if (exists) {
-      alert("Slug thương hiệu đã tồn tại!");
-      return false;
-    }
+    if (!confirmed) return;
 
-    // Kiểm tra file logo
-    if (logo?.size && !logo.type.startsWith("image/")) {
-      alert("Vui lòng chọn file hình ảnh!");
-      return false;
-    }
+    try {
+      setDeleting(true);
+      setError("");
+      setNotice("");
 
-    // Tạo đối tượng dữ liệu thương hiệu
-    const data = {
-      name: name,
-      slug: slug,
+      await brandService.remove(brand.id);
 
-      // Giữ logo cũ nếu sửa mà không chọn ảnh mới
-      logo: logo?.size
-        ? logo
-        : editing?.logo ?? null,
+      setNotice("Đã chuyển thương hiệu vào thùng rác!");
 
-      status: status,
-    };
+      if (editing?.id === brand.id) {
+        setEditing(null);
+      }
 
-    // SỬA THƯƠNG HIỆU
-    if (editing) {
-      setBrands((prev) =>
-        prev.map((b) =>
-          b.id === editing.id
-            ? { ...b, ...data }
-            : b
-        )
-      );
+      if (visibleBrands.length === 1 && currentPage > 1) {
+        setPage(currentPage - 1);
+      }
 
-      // Quay về chế độ thêm mới
-      router.replace("/admin/brands", {
-        scroll: false,
-      });
-    }
-
-    // THÊM THƯƠNG HIỆU
-    else {
-      // Tự động tạo ID mới
-      const newBrand = {
-        id: Math.max(
-          0,
-          ...brands.map((b) => b.id)
-        ) + 1,
-
-        ...data,
-      };
-
-      // Thêm vào danh sách
-      setBrands((prev) => [
-        ...prev,
-        newBrand,
-      ]);
+      setReloadKey((prev) => prev + 1);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setDeleting(false);
     }
   }
 
-  // ==============================
-  // XÓA THƯƠNG HIỆU
-  // ==============================
-  function handleDelete(id) {
-    // Kiểm tra thương hiệu có sản phẩm
-    if (countProducts(id) > 0) {
-      alert(
-        "Thương hiệu đang có sản phẩm, không thể xóa!"
-      );
-
-      return;
-    }
-
-    // Xác nhận xóa
-    const confirmDelete = window.confirm(
-      "Bạn có chắc chắn muốn xóa thương hiệu này?"
-    );
-
-    if (!confirmDelete) return;
-
-    // Xóa thương hiệu khỏi danh sách
-    setBrands((prev) =>
-      prev.filter((b) => b.id !== id)
-    );
-
-    // Nếu đang sửa thương hiệu vừa xóa
-    if (editing?.id === id) {
-      router.replace("/admin/brands", {
-        scroll: false,
-      });
-    }
-  }
-
-  // ==============================
-  // GIAO DIỆN
-  // ==============================
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+    <div className="space-y-5">
+      <Alert type="error">{error}</Alert>
+      <Alert type="success">{notice}</Alert>
 
-      {/* FORM THÊM VÀ SỬA THƯƠNG HIỆU */}
-      <DemoForm
-        key={editing?.id ?? "new"}
-        onSave={handleSave}
-        message="Đã lưu thương hiệu thành công!"
-        className="h-fit space-y-4 rounded-lg border bg-white p-5"
-      >
+      <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <BrandForm
+          key={editing?.id ?? "new"}
+          editing={editing}
+          onSuccess={handleSuccess}
+          onCancel={() => setEditing(null)}
+        />
 
-        {/* Tiêu đề form */}
-        <h2 className="text-lg font-semibold">
-          {editing
-            ? `Sửa: ${editing.name}`
-            : "Thêm thương hiệu"}
-        </h2>
-
-        {/* Tên thương hiệu */}
-        <Field
-          label="Tên thương hiệu"
-          name="name"
-          required
-        >
-          <input
-            id="name"
-            name="name"
-            type="text"
-            defaultValue={editing?.name ?? ""}
-            placeholder="Nhập tên thương hiệu"
-            required
-            className="input"
-          />
-        </Field>
-
-        {/* Slug */}
-        <Field
-          label="Slug"
-          name="slug"
-          required
-        >
-          <input
-            id="slug"
-            name="slug"
-            type="text"
-            defaultValue={editing?.slug ?? ""}
-            placeholder="Ví dụ: moc-studio"
-            required
-            className="input"
-          />
-        </Field>
-
-        {/* Logo thương hiệu */}
-        <Field
-          label="Logo"
-          name="logo"
-        >
-          <input
-            id="logo"
-            type="file"
-            name="logo"
-            accept="image/*"
-            className="input"
-          />
-
-          {/* Hiển thị tên logo hiện tại */}
-          {editing?.logo && (
-            <p className="mt-2 break-words text-sm text-gray-500">
-              Logo hiện tại: {editing.logo.name}
-            </p>
-          )}
-        </Field>
-
-        {/* Trạng thái */}
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="status"
-            defaultChecked={
-              editing
-                ? editing.status === 1
-                : true
-            }
-          />
-
-          Hiển thị
-        </label>
-
-        {/* Nút thêm, cập nhật và hủy */}
-        <div className="flex gap-2">
-
-          <button
-            type="submit"
-            className="btn"
+        <div className="space-y-4">
+          {/* Tìm kiếm */}
+          <form
+            onSubmit={handleSearch}
+            className="flex gap-2"
           >
-            {editing
-              ? "Cập nhật"
-              : "Thêm mới"}
-          </button>
+            <input
+              type="text"
+              placeholder="Tìm tên thương hiệu hoặc slug..."
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              className="input min-w-0 flex-1"
+            />
 
-          {editing && (
-            <Link
-              href="/admin/brands"
-              className="btn-outline"
-              scroll={false}
+            <button type="submit" className="btn">
+              Tìm kiếm
+            </button>
+          </form>
+
+          {/* Danh sách */}
+          {loading ? (
+            <p>Đang tải dữ liệu...</p>
+          ) : (
+            <Table
+              headers={[
+                "ID",
+                "Tên thương hiệu",
+                "Slug",
+                "Trạng thái",
+                "Thao tác",
+              ]}
             >
-              Hủy
-            </Link>
+              {visibleBrands.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="text-center">
+                    Không có thương hiệu nào.
+                  </td>
+                </tr>
+              ) : (
+                visibleBrands.map((brand) => (
+                  <tr key={brand.id}>
+                    <td>{brand.id}</td>
+
+                    <td className="font-medium">
+                      {brand.name}
+                    </td>
+
+                    <td>{brand.slug}</td>
+
+                    <td>
+                      <StatusBadge
+                        status={Number(brand.status)}
+                      />
+                    </td>
+
+                    <td className="space-x-3 whitespace-nowrap">
+                      <button
+                        type="button"
+                        disabled={deleting}
+                        className="text-blue-600"
+                        onClick={() => {
+                          setEditing(brand);
+                          setError("");
+                          setNotice("");
+                        }}
+                      >
+                        Sửa
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={deleting}
+                        className="text-red-600 disabled:opacity-50"
+                        onClick={() => handleDelete(brand)}
+                      >
+                        Xóa
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </Table>
           )}
 
+          {/* Phân trang */}
+          {!loading && (
+            <>
+              <p className="text-sm text-gray-500">
+                Tổng cộng {filteredBrands.length} thương hiệu
+              </p>
+
+              <Pagination
+                currentPage={currentPage}
+                totalPages={lastPage}
+                onPageChange={setPage}
+              />
+            </>
+          )}
         </div>
-
-      </DemoForm>
-
-      {/* BẢNG DANH SÁCH THƯƠNG HIỆU */}
-      <Table
-        headers={[
-          "ID",
-          "Tên thương hiệu",
-          "Slug",
-          "Logo",
-          "Số sản phẩm",
-          "Trạng thái",
-          "Thao tác",
-        ]}
-      >
-
-        {brands.map((b) => (
-          <tr key={b.id}>
-
-            {/* ID */}
-            <td>{b.id}</td>
-
-            {/* Tên thương hiệu */}
-            <td className="font-medium">
-              {b.name}
-            </td>
-
-            {/* Slug */}
-            <td>{b.slug}</td>
-
-            {/* Logo */}
-            <td>
-              {b.logo
-                ? b.logo.name
-                : "Chưa có"}
-            </td>
-
-            {/* Số sản phẩm */}
-            <td>
-              {countProducts(b.id)}
-            </td>
-
-            {/* Trạng thái */}
-            <td>
-              <StatusBadge status={b.status} />
-            </td>
-
-            {/* Thao tác */}
-            <td className="space-x-3 whitespace-nowrap">
-
-              {/* Nút sửa */}
-              <Link
-                href={`/admin/brands?edit=${b.id}`}
-                className="font-medium text-brand"
-                scroll={false}
-              >
-                Sửa
-              </Link>
-
-              {/* Nút xóa */}
-              <button
-                type="button"
-                onClick={() => handleDelete(b.id)}
-                className="font-medium text-accent"
-              >
-                Xóa
-              </button>
-
-            </td>
-
-          </tr>
-        ))}
-
-        {/* Khi danh sách trống */}
-        {brands.length === 0 && (
-          <tr>
-            <td
-              colSpan={7}
-              className="text-center text-gray-500"
-            >
-              Chưa có thương hiệu nào.
-            </td>
-          </tr>
-        )}
-
-      </Table>
-
+      </div>
     </div>
   );
 }
